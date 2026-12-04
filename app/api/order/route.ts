@@ -5,7 +5,7 @@ import type { AllegroProduct } from "@/lib/allegro";
 export const dynamic = "force-dynamic";
 type OrderRequest = { items: { id: string; quantity: number }[]; customer: { name: string; company?: string; nip?: string; phone: string; email: string; street: string; postalCode: string; city: string; notes?: string; invoice?: boolean }; payment: "cash_on_delivery"; source?: "polmech"; };
 type EmailResult = { ok: true } | { ok: false; reason: string };
-function discountedPrice(product: AllegroProduct) { if(product.category==="Łuparki")return Number.parseFloat(String(product.price).replace(",","."))||0; const price=Number.parseFloat(String(product.price).replace(",",".")); if(!Number.isFinite(price))return 0; const discounted=price*.95; return Math.max(9,Math.floor((discounted+1)/10)*10-1); }
+function discountedPrice(product: AllegroProduct) { return Number.parseFloat(String(product.price).replace(",", ".")) || 0; }
 function esc(value:unknown){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]||c));}
 function orderNumber(){const d=new Date();const date=`${d.getUTCFullYear()}${String(d.getUTCMonth()+1).padStart(2,"0")}${String(d.getUTCDate()).padStart(2,"0")}`;return `TE-${date}-${crypto.randomUUID().slice(0,6).toUpperCase()}`;}
 function safeReason(value:unknown){return String(value??"Nieznany błąd Resend").replace(/\s+/g," ").trim().slice(0,350);}
