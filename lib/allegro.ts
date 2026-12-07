@@ -68,6 +68,8 @@ export type ProductGpsr = {
 export const TRENDECO_UI_VERSION = "pobranie-whatsapp-tiktok-v1";
 
 export function classifyProduct(name: string, offerId?: string): ProductCategory {
+  // Construction accessories retain their category when Allegro titles change.
+  if (offerId === "19193844598" || offerId === "19196446365") return "Budownictwo";
   // TC-58T belongs to accessories regardless of its current Allegro title.
   if (offerId === "19109540248") return "Akcesoria";
   const n = name.toLowerCase();
