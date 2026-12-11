@@ -6,7 +6,7 @@
     },
     {
       "path": "/api/sprzedajemy/prices",
-      "schedule": "*/30 * * * *"
+      "schedule": "17 4 * * *"
     }
   ]
 }
