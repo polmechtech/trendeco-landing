@@ -1,4 +1,5 @@
 import { Redis } from "@upstash/redis";
+import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { classifyProduct, mapAllegroOffers, type AllegroProduct, type GpsrParty, type ProductGpsr } from "@/lib/allegro";
 
@@ -374,6 +375,23 @@ async function loadTranslatedTitles(products: AllegroProduct[], language: string
 }
 
 export async function GET(request: Request) {
+  // Private, uncached prices directly from Allegro; used only by the price sync.
+  if (new URL(request.url).searchParams.get("price-sync") === "1") {
+    const expected = process.env.CRON_SECRET;
+    const supplied = request.headers.get("authorization") ?? "";
+    const a = Buffer.from(supplied), b = Buffer.from("Bearer " + (expected ?? ""));
+    if (!expected || a.length !== b.length || !timingSafeEqual(a,b)) {
+      return NextResponse.json({error:"Unauthorized"},{status:401,headers:{"Cache-Control":"no-store"}});
+    }
+    try {
+      const token = await getAccessToken();
+      const data = await fetchAllActiveOffers(token);
+      const products = mapAllegroOffers(data).map(p=>({id:p.id,price:p.price,currency:p.currency,name:p.name}));
+      return NextResponse.json({source:"Allegro",fetchedAt:new Date().toISOString(),products},{headers:{"Cache-Control":"no-store"}});
+    } catch {
+      return NextResponse.json({error:"Fresh Allegro prices unavailable"},{status:503,headers:{"Cache-Control":"no-store"}});
+    }
+  }
   if (await isRateLimited(request)) {
     return NextResponse.json(
       { error: "Too many requests" },
