@@ -33,7 +33,13 @@ function attrs(p:any):Attr[]|null{
 function stable(a:Attr[]){return JSON.stringify(a.filter(x=>x.id!=="price").sort((x,y)=>x.id.localeCompare(y.id)));}
 async function api(path:string,token:string,init:RequestInit={}){
  const r=await fetch(API+path,{...init,cache:"no-store",headers:{Authorization:"Bearer "+token,Accept:"application/json","Content-Type":"application/json"}});
- if(!r.ok)throw Error("Sprzedajemy HTTP "+r.status+" ("+path.split("?")[0]+")");
+ if(!r.ok){
+  const payload=await r.json().catch(()=>null);
+  const safe=(v:unknown)=>typeof v==="string"?v.replace(/webapi_[a-z0-9]+|Bearer\s+\S+/gi,"[redacted]").slice(0,200):"";
+  const details=Array.isArray(payload?.details)?payload.details.slice(0,30).map((x:any)=>({field:safe(x?.field),error:safe(x?.error)})):[];
+  const msg=safe(payload?.message??payload?.error);
+  throw Error("Sprzedajemy HTTP "+r.status+" ("+path.split("?")[0]+")"+(msg?": "+msg:"")+(details.length?" | "+JSON.stringify(details):""));
+ }
  return r.json();
 }
 async function getRows(token:string,cron:string){
@@ -78,10 +84,21 @@ async function update(row:Row,token:string){
  const before=await api(path,token),a=attrs(before),pics=ids(before);
  if(String(before.offerId)!==String(row.offerId)||!a||!pics||typeof before.title!=="string"||typeof before.description!=="string"||!Number.isInteger(before.categoryId)||typeof before.isActive!=="boolean"||before.isActive!==row.active)throw Error("Incomplete or changed offer details");
  if(price(a.find(x=>x.id==="price")?.value)!==row.oldPrice)throw Error("Price changed since scan");
- const body={offerId:row.offerId,title:before.title,description:before.description,categoryId:before.categoryId,attributes:a.map(x=>x.id==="price"?{...x,value:Number.isInteger(row.newPrice)?row.newPrice:row.newPrice.toFixed(2)}:x)};
+ const body={offerId:row.offerId,title:before.title,description:before.description,categoryId:before.categoryId,...(Number.isInteger(before.locationId)?{locationId:before.locationId}:{}),attributes:a.map(x=>x.id==="price"?{...x,value:row.newPrice}:x)};
  // The documented edit endpoint requires existing content plus complete attributes. No activation call.
  await redis.set(KEY+"pending",{...row,at:new Date().toISOString()});
- await api("/edit-offer?offer_id="+row.offerId,token,{method:"PUT",body:JSON.stringify(body)});
+ try{
+  await api("/edit-offer?offer_id="+row.offerId,token,{method:"PUT",body:JSON.stringify(body)});
+ }catch(e){
+  const message=e instanceof Error?e.message:"Unknown edit failure";
+  await redis.set(KEY+"lastError",{offerId:row.offerId,error:message,at:new Date().toISOString()});
+  // A rejected validation request may be cleared only after verifying the original content and price.
+  if(message.startsWith("Sprzedajemy HTTP 400 ")){
+   const current=await api(path,token).catch(()=>null),ca=attrs(current);
+   if(current&&ca&&String(current.offerId)===String(before.offerId)&&price(ca.find(x=>x.id==="price")?.value)===row.oldPrice&&stable(ca)===stable(a)&&current.title===before.title&&current.description===before.description&&current.categoryId===before.categoryId&&current.isActive===before.isActive&&current.locationId===before.locationId&&current.sellerName===before.sellerName&&current.phoneNumber===before.phoneNumber&&JSON.stringify(ids(current))===JSON.stringify(pics))await redis.del(KEY+"pending");
+  }
+  throw e;
+ }
  const after=await api(path,token),b=attrs(after);
  const verified=String(after.offerId)===String(row.offerId)&&!!b&&price(b.find(x=>x.id==="price")?.value)===row.newPrice&&stable(a)===stable(b)&&after.title===before.title&&after.description===before.description&&after.categoryId===before.categoryId&&after.isActive===before.isActive&&after.locationId===before.locationId&&after.sellerName===before.sellerName&&after.phoneNumber===before.phoneNumber&&JSON.stringify(ids(after))===JSON.stringify(pics);
  if(!verified)throw Error("Post-edit verification failed; inspect offer "+row.offerId);
@@ -95,12 +112,20 @@ async function run(mode:"preview"|"sync"|"disable"|"enable"){
  if(process.env.VERCEL_ENV!=="production"||!token||!cron)return response({error:"Not configured for production"},503);
  if(mode==="disable"){await redis.set(KEY+"disabled",true);return response({enabled:false});}
  if(mode==="enable"){
-  if(await redis.get(KEY+"pending"))return response({error:"Unverified write remains; inspect account before resuming"},409);
+  const pending=await redis.get<Row>(KEY+"pending");
+  if(pending){
+   if(await redis.get(KEY+"lock"))return response({error:"Sync is running"},409);
+   const current=await api("/offer-details?offer_id="+pending.offerId,token);
+   const a=attrs(current),currentPrice=price(a?.find(x=>x.id==="price")?.value);
+   if(String(current.offerId)!==String(pending.offerId)||currentPrice!==pending.oldPrice||current.isActive!==pending.active)return response({error:"Unverified write remains; inspect account before resuming",offerId:pending.offerId,expectedOldPrice:pending.oldPrice,currentPrice},409);
+   // The administrator explicitly confirmed inspection of the original offer.
+   await redis.del(KEY+"pending");
+  }
   await redis.del(KEY+"disabled");return response({enabled:true});
  }
  const disabled=!!await redis.get(KEY+"disabled"),pending=await redis.get(KEY+"pending"),pilot=!!await redis.get(KEY+"pilot");
  if(mode==="sync"&&(disabled||pending))return response({enabled:!disabled,blocked:!!pending,pending,pilotVerified:pilot},409);
- if(mode==="preview"){const report=await getRows(token,cron);return response({...report,pilotVerified:pilot,enabled:!disabled,pending,history:await redis.lrange(KEY+"history",0,19)});}
+ if(mode==="preview"){const report=await getRows(token,cron);return response({...report,pilotVerified:pilot,enabled:!disabled,pending,lastError:await redis.get(KEY+"lastError"),history:await redis.lrange(KEY+"history",0,19)});}
  const lock=await redis.set(KEY+"lock","1",{nx:true,ex:180});
  if(!lock)return response({error:"Another sync is running"},409);
  try{
@@ -126,7 +151,7 @@ export async function GET(request:Request){
   if(!cron||!equalSecret(header,"Bearer "+cron))return response({error:"Unauthorized"},401);
   return run("sync");
  }
- return new Response(`<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Synchronizacja cen Sprzedajemy</title><body style="font:17px system-ui;max-width:900px;margin:40px auto;padding:0 20px"><h1>Synchronizacja cen Sprzedajemy.pl</h1><p>Źródło: aktualne ceny Allegro w PLN. Zmieniane są tylko ceny powiązanych ofert. Pierwsza zmiana jest testowa; kolejne wykonują maksymalnie 8 aktualizacji. Różnice powyżej 50% blokują automat do sprawdzenia.</p><form id="f"><label>Hasło administracyjne <input name="secret" type="password" required autocomplete="off"></label><p><button value="preview">Sprawdź różnice (bez zmian)</button> <button value="sync">Synchronizuj teraz</button> <button value="disable">Wstrzymaj</button> <button value="enable">Wznów</button></p></form><pre id="result" style="white-space:pre-wrap"></pre><script>document.getElementById('f').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget,mode=e.submitter.value,out=document.getElementById('result');if(mode==='sync'&&!confirm('Zaktualizować ceny powiązanych ofert?'))return;out.textContent='Przetwarzanie…';for(const b of f.querySelectorAll('button'))b.disabled=true;try{const r=await fetch(location.pathname,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({secret:f.secret.value,mode})});out.textContent=JSON.stringify(await r.json(),null,2);}catch{out.textContent='Błąd połączenia';}finally{for(const b of f.querySelectorAll('button'))b.disabled=false;}});</script></body></html>`,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Robots-Tag":"noindex, nofollow","X-Frame-Options":"DENY","Referrer-Policy":"no-referrer"}});
+ return new Response(`<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Synchronizacja cen Sprzedajemy</title><body style="font:17px system-ui;max-width:900px;margin:40px auto;padding:0 20px"><h1>Synchronizacja cen Sprzedajemy.pl</h1><p>Źródło: aktualne ceny Allegro w PLN. Zmieniane są tylko ceny powiązanych ofert. Pierwsza zmiana jest testowa; kolejne wykonują maksymalnie 8 aktualizacji. Różnice powyżej 50% blokują automat do sprawdzenia.</p><form id="f"><label>Hasło administracyjne <input name="secret" type="password" required autocomplete="off"></label><p><button value="preview">Sprawdź różnice (bez zmian)</button> <button value="sync">Synchronizuj teraz</button> <button value="disable">Wstrzymaj</button> <button value="enable">Wznów</button></p></form><pre id="result" style="white-space:pre-wrap"></pre><script>document.getElementById('f').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget,mode=e.submitter.value,out=document.getElementById('result');if(mode==='sync'&&!confirm('Zaktualizować ceny powiązanych ofert?'))return;if(mode==='enable'&&!confirm('Jeśli poprzednia aktualizacja nie powiodła się, sprawdź najpierw treść, zdjęcia i cenę tej oferty w Sprzedajemy. Potwierdzasz sprawdzenie i wznowienie?'))return;out.textContent='Przetwarzanie…';for(const b of f.querySelectorAll('button'))b.disabled=true;try{const r=await fetch(location.pathname,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({secret:f.secret.value,mode})});out.textContent=JSON.stringify(await r.json(),null,2);}catch{out.textContent='Błąd połączenia';}finally{for(const b of f.querySelectorAll('button'))b.disabled=false;}});</script></body></html>`,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Robots-Tag":"noindex, nofollow","X-Frame-Options":"DENY","Referrer-Policy":"no-referrer"}});
 }
 export async function POST(request:Request){
  if(request.headers.get("origin")!=="https://trendeco.eu")return response({error:"Invalid origin"},403);
