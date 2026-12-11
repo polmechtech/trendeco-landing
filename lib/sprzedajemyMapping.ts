@@ -1,6 +1,22 @@
 export type SprzedajemyMapping = { categoryId:number; category:string; attributes:Record<string,string|number|boolean> };
 
 const exact: Record<string, [number,string]> = {
+ "19196688670":[19289,"Szlifierki kątowe"],
+ "19196446365":[19324,"Osprzęt do elektronarzędzi - Pozostałe"],
+ "19193844598":[19324,"Osprzęt do elektronarzędzi - Pozostałe"],
+ "19193728816":[19300,"Wiertnice"],
+ "19180586224":[19300,"Wiertnice"],
+ "19109540248":[21175,"Klucze do kół"],
+ "19044041381":[19350,"Włączniki"],
+ "19039712452":[19262,"Piły, pilarki i wyrzynarki - Pozostałe"],
+ "19037581605":[19337,"Prowadnice"],
+ "18983835553":[19312,"Frezy"],
+ "18980430400":[19337,"Prowadnice"],
+ "18980349067":[19337,"Prowadnice"],
+ "18979510247":[19262,"Piły, pilarki i wyrzynarki - Pozostałe"],
+ "18775327435":[19262,"Piły, pilarki i wyrzynarki - Pozostałe"],
+ "18690933709":[19262,"Piły, pilarki i wyrzynarki - Pozostałe"],
+ "18690183650":[19262,"Piły, pilarki i wyrzynarki - Pozostałe"],
  "18958388796":[19299,"Wiertarki i wkrętarki"],
  "18935351212":[19323,"Zestawy osprzętu"],
  "18935347812":[19350,"Włączniki"],
@@ -53,7 +69,7 @@ export function sprzedajemyMapping(id:string, price:string|number): SprzedajemyM
  if (!pair) throw new Error(`Brak mapowania Sprzedajemy dla produktu ${id}`);
  const attributes:Record<string,string|number|boolean>={price:Number(price),condition:1};
  // Sprzedajemy uses a closed brand dictionary. Our own brands use the allowed value "Inna".
- if ([19256,19299,19202,19324,19337,19339,19204,19323,19350,19232,19277,19240,19273,19334].includes(pair[0])) attributes["2692_marka"]=212270;
+ if ([19256,19299,19202,19324,19337,19339,19204,19323,19350,19232,19277,19240,19273,19334,19289,19300,19262,19312].includes(pair[0])) attributes["2692_marka"]=212270;
  if(id==="18901381491") attributes["2821_typ"]=212480;
  if(id==="18550986067"){ attributes["2989_rodzaj"]=212775; attributes["2990_dlugosc"]=2290; }
  if(id==="18958388796"){
@@ -70,6 +86,19 @@ export function sprzedajemyMapping(id:string, price:string|number): SprzedajemyM
    attributes["2711_rodzaj"]=212300; // lamelownica
    attributes["2712_zasilanie"]=212305;
    attributes["2713_maksymalna-moc"]=1500;
+ }
+ if(pair[0]===19300){
+   attributes["3156_zasilanie"]=213075;
+   attributes["3157_przeznaczenie"]=213079;
+   attributes["3158_moc-silnika"]=4; // source catalog declared 4 kW; verify rating before publication
+ }
+ if(id==="19196688670"){
+   attributes["3052_zasilanie"]=212900;
+   attributes["3053_maksymalna-moc"]=900;
+ }
+ if(id==="18983835553"){
+   attributes["3208_rodzaj-frezu"]=213298;
+   attributes["3209_przeznaczenie"]=213307;
  }
  return {categoryId:pair[0],category:pair[1],attributes};
 }
