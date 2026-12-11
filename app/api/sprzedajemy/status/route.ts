@@ -24,15 +24,33 @@ async function sprzedajemy(path: string) {
   return { ok: response.ok, status: response.status, body };
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const api = await sprzedajemy("/");
+    if (new URL(request.url).searchParams.get("diagnose") === "1") {
+      const probes = [
+        ["known_external", "/offer-details?external_id=trendeco_18550962217"],
+        ["known_offer", "/offer-details?offer_id=73973330"],
+        ["candidate_external", "/offer-details?external_id=trendeco_19196688670"],
+        ["known_external_camel", "/offer-details?externalId=trendeco_18550962217"],
+        ["known_offer_camel", "/offer-details?offerId=73973330"]
+      ];
+      const diagnostics = await Promise.all(probes.map(async ([name,path]) => {
+        const result = await sprzedajemy(path);
+        const b = result.body as Record<string,unknown> | null;
+        const raw = JSON.stringify(b ?? {});
+        return {name,http:result.status,hasOfferId:!!b?.offerId,
+          matchesExpectedKnownOffer:String(b?.offerId??"")==="73973330",
+          classification:result.ok?"success":/not found|does not exist|nie istnieje|nie znaleziono/i.test(raw)?"not_found":/unauthoriz|forbidden|access denied|brak uprawnie|autoryzac/i.test(raw)?"authorization":/required|missing|invalid parameter|wymagany/i.test(raw)?"parameter": "unclassified"};
+      }));
+      return NextResponse.json({apiOk:api.ok,diagnostics},{headers:{"Cache-Control":"no-store","X-Robots-Tag":"noindex, nofollow"}});
+    }
     return NextResponse.json(
       {
         configured: true,
         apiOk: api.ok,
         apiStatus: api.status,
-        api: api.body,
+        // Do not expose upstream account or credential metadata in a public response.
       },
       { status: api.ok ? 200 : 502, headers: { "Cache-Control": "no-store" } }
     );
