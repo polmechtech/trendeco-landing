@@ -4,9 +4,9 @@ import { sprzedajemyMapping } from "@/lib/sprzedajemyMapping";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(request:Request){
+export async function GET(){
  try{
-   const origin=new URL(request.url).origin;
+   const origin="https://trendeco.eu"; // Read the live catalog; preview deployments can require authentication.
    const res=await fetch(`${origin}/api/catalog`,{cache:"no-store"});
    if(!res.ok) throw new Error(`Catalog HTTP ${res.status}`);
    const data=await res.json();
