@@ -15,12 +15,9 @@ export const metadata: Metadata = {
   description: "Maszyny i narzędzia dla meblarstwa, budownictwa i obróbki drewna. Aktualne ceny i dostępność z ofert TrendEco na Allegro.",
   alternates: { canonical: "/", types: { "application/rss+xml": "/feed.xml" } },
   icons: {
-    icon: [
-      { url: "/trendeco-favicon-20260901.png", type: "image/png", sizes: "96x96" },
-      { url: "/favicon.ico", type: "image/x-icon", sizes: "48x48" },
-    ],
-    shortcut: "/trendeco-favicon-20260901.png",
-    apple: [{ url: "/apple-touch-icon-trendeco-20260901.png", sizes: "180x180", type: "image/png" }],
+    icon: [{ url: "/trendeco-mark-20261212.png", type: "image/png", sizes: "180x180" }],
+    shortcut: "/trendeco-mark-20261212.png",
+    apple: [{ url: "/trendeco-mark-20261212.png", sizes: "180x180", type: "image/png" }],
   },
   openGraph: { type: "website", locale: "pl_PL", url: siteUrl, siteName: "TrendEco", title: "TrendEco — maszyny i narzędzia", description: "Aktualny katalog maszyn i narzędzi TrendEco. Zakup, płatność i dostawa realizowane przez Allegro." },
   twitter: { card: "summary_large_image", title: "TrendEco — maszyny i narzędzia", description: "Aktualny katalog ofert TrendEco dostępnych na Allegro." },

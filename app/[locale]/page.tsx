@@ -64,7 +64,7 @@ export default async function LocalizedHome({ params }: { params: Promise<{ loca
     <section className="mx-auto max-w-7xl px-4 pb-7 pt-6 sm:px-6 sm:py-10">
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <h1 className="text-4xl font-black tracking-tight sm:text-5xl md:text-7xl">TrendEco</h1>
+          <h1 className="flex items-center gap-3 text-4xl font-black tracking-tight sm:text-5xl md:text-7xl"><img src="/trendeco-mark-20261212.png" alt="" width={180} height={180} className="h-16 w-16 shrink-0 rounded-lg bg-white sm:h-20 sm:w-20" />TrendEco</h1>
           <p className="mt-4 max-w-3xl text-base leading-relaxed text-zinc-300 sm:mt-6 sm:text-xl">{t.intro}</p>
           <p className="mt-3 max-w-3xl text-sm leading-relaxed text-zinc-400 sm:mt-4 sm:text-base">{t.subintro}</p>
         </div>
