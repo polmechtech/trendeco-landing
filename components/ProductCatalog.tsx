@@ -79,7 +79,7 @@ export default function ProductCatalog({ products }: { products: AllegroProduct[
         <div ref={stickyHeaderRef} className="sticky top-0 z-40 -mx-3 mb-5 space-y-2 border-b border-zinc-200 bg-white/95 px-3 py-2.5 shadow-md backdrop-blur sm:-mx-6 sm:mb-8 sm:px-6 sm:py-3">
           <div className="rounded-2xl border border-zinc-200 bg-white p-2.5 shadow-sm sm:flex sm:flex-wrap sm:items-center sm:gap-4 sm:p-3">
             <div className="mb-2 flex items-center justify-between gap-2 sm:mb-0 sm:shrink-0 sm:justify-start sm:gap-3">
-              <a href="/" aria-label="TrendEco — strona główna" className="shrink-0"><img src="/trendeco-logo-official.svg?v=20260830-4" alt="TrendEco" className="h-11 w-auto object-contain sm:h-14 lg:h-16" /></a>
+              <a href="/" aria-label="TrendEco — strona główna" className="shrink-0"><img src="/trendeco-logo-20261212.png" alt="TrendEco" className="h-11 w-auto object-contain sm:h-14 lg:h-16" /></a>
               <FreeShippingBadge compact />
             </div>
             <div className="min-w-0 flex-1">
