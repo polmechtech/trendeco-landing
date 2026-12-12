@@ -141,7 +141,7 @@ export default async function SeoCategoryPage({ params }: { params: Promise<{ sl
               {products.map((product) => (
                 <article key={product.id} className="rounded-2xl border border-zinc-200 bg-zinc-50 p-3 sm:rounded-3xl sm:p-4">
                   <a href={getOfferPath(product)} className="block">
-                    <div className="flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-white sm:rounded-2xl">
+                    <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-white sm:rounded-2xl"><img src="/trendeco-logo-20261212.png" alt="TrendEco" width={360} height={360} loading="lazy" className="pointer-events-none absolute right-1 top-1 z-10 h-10 w-10 rounded-md bg-white object-contain p-0.5 sm:right-2 sm:top-2 sm:h-14 sm:w-14" />
                       {product.image ? (
                         <img src={product.image} alt={product.name} className="max-h-full max-w-full object-contain" />
                       ) : (
