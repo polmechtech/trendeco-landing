@@ -37,7 +37,7 @@ export default function OfferAddToCartButton({ product }: { product: ProductForC
     }
   }
 
-  if (product.stock <= 0) return <a href={availabilityNotificationUrl(product)} target="_blank" rel="noopener noreferrer" className="mt-8 block w-full rounded-full bg-green-700 px-6 py-4 text-center text-lg font-black text-white hover:bg-green-600">Powiadom mnie o dostępności — WhatsApp</a>;
+  if (product.stock <= 0) return <div className="mt-4 grid gap-2 rounded-xl border border-green-200 bg-green-50 p-3 text-center"><a href="tel:+48512077770" className="flex min-h-11 items-center justify-center rounded-xl bg-green-700 px-3 py-2 text-center text-xs font-black text-white sm:text-sm">Zadzwoń: +48 512 077 770</a><a href={availabilityNotificationUrl(product)} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center justify-center rounded-xl border border-green-700 bg-white px-3 py-2 text-center text-xs font-black text-green-900 sm:text-sm">Powiadom mnie o dostępności</a></div>;
 
   return (
     <button
