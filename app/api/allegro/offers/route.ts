@@ -311,7 +311,8 @@ async function enrichProductsWithGpsr(accessToken: string, products: AllegroProd
 }
 
 function applyCurrentCategories(products: AllegroProduct[]): AllegroProduct[] {
-  return products.map((product) => ({
+  // Sold out on TrendEco; keep the Allegro listing and other offers unchanged.
+  return products.filter((product) => product.id !== "19193844598").map((product) => ({
     ...product,
     category: classifyProduct(product.name, product.id),
   }));
@@ -323,7 +324,7 @@ async function loadProducts(): Promise<AllegroProduct[]> {
 
   const accessToken = await getAccessToken();
   const offersData = await fetchAllActiveOffers(accessToken);
-  const products = await enrichProductsWithGpsr(accessToken, mapAllegroOffers(offersData));
+  const products = await enrichProductsWithGpsr(accessToken, applyCurrentCategories(mapAllegroOffers(offersData)));
 
   await redis.set(OFFERS_CACHE_KEY, products, { ex: OFFERS_CACHE_SECONDS });
   return products;
