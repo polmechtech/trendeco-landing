@@ -1,7 +1,8 @@
 import { Redis } from "@upstash/redis";
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { classifyProduct, mapAllegroOffers, type AllegroProduct, type GpsrParty, type ProductGpsr } from "@/lib/allegro";
+import unavailableSnapshot from "@/data/temporarily-unavailable-offers.json";
+import { isTemporarilyUnavailable, classifyProduct, mapAllegroOffers, type AllegroProduct, type GpsrParty, type ProductGpsr } from "@/lib/allegro";
 
 const redis = Redis.fromEnv();
 
@@ -311,9 +312,12 @@ async function enrichProductsWithGpsr(accessToken: string, products: AllegroProd
 }
 
 function applyCurrentCategories(products: AllegroProduct[]): AllegroProduct[] {
-  // Sold out on TrendEco; keep the Allegro listing and other offers unchanged.
-  return products.filter((product) => product.id !== "19193844598").map((product) => ({
+  const missing = (unavailableSnapshot as unknown as AllegroProduct[]).filter(
+    (product) => isTemporarilyUnavailable(product.id) && !products.some((current) => current.id === product.id)
+  );
+  return [...products, ...missing].map((product) => ({
     ...product,
+    stock: isTemporarilyUnavailable(product.id) ? 0 : product.stock,
     category: classifyProduct(product.name, product.id),
   }));
 }
@@ -324,10 +328,10 @@ async function loadProducts(): Promise<AllegroProduct[]> {
 
   const accessToken = await getAccessToken();
   const offersData = await fetchAllActiveOffers(accessToken);
-  const products = await enrichProductsWithGpsr(accessToken, applyCurrentCategories(mapAllegroOffers(offersData)));
+  const products = await enrichProductsWithGpsr(accessToken, mapAllegroOffers(offersData));
 
   await redis.set(OFFERS_CACHE_KEY, products, { ex: OFFERS_CACHE_SECONDS });
-  return products;
+  return applyCurrentCategories(products);
 }
 
 async function fetchTranslatedTitle(accessToken: string, offerId: string, language: string): Promise<string | null> {

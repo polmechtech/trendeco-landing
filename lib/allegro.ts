@@ -188,3 +188,10 @@ export function mapAllegroOffers(data: any): AllegroProduct[] {
     }))
     .filter((product: AllegroProduct) => product.stock > 0);
 }
+
+// Temporary stock override for TrendEco only. Remove IDs here when stock is replenished.
+export const temporarilyUnavailableOfferIds: ReadonlySet<string> = new Set(["19193844598", "19193728816"]);
+export function isTemporarilyUnavailable(offerId: string): boolean { return temporarilyUnavailableOfferIds.has(offerId); }
+export function availabilityNotificationUrl(product: Pick<AllegroProduct, "id" | "name">): string {
+  return "https://wa.me/48512077770?text=" + encodeURIComponent(`Dzień dobry, proszę o powiadomienie mnie, gdy produkt „${product.name}” (nr oferty ${product.id}) będzie ponownie dostępny.`);
+}

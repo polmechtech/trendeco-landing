@@ -1,5 +1,7 @@
 "use client";
 
+import { availabilityNotificationUrl } from "@/lib/allegro";
+
 type ProductForCart = {
   id: string;
   name: string;
@@ -15,6 +17,7 @@ const PENDING_ADD_KEY = "trendeco-ga4-pending-add";
 
 export default function OfferAddToCartButton({ product }: { product: ProductForCart }) {
   function addToCart() {
+    if (product.stock <= 0) return;
     try {
       const value = Number.parseFloat(String(product.price).replace(",", ".")) || 0;
       localStorage.setItem(PENDING_ADD_KEY, JSON.stringify({
@@ -33,6 +36,8 @@ export default function OfferAddToCartButton({ product }: { product: ProductForC
       window.location.href = "/koszyk";
     }
   }
+
+  if (product.stock <= 0) return <a href={availabilityNotificationUrl(product)} target="_blank" rel="noopener noreferrer" className="mt-8 block w-full rounded-full bg-green-700 px-6 py-4 text-center text-lg font-black text-white hover:bg-green-600">Powiadom mnie o dostępności — WhatsApp</a>;
 
   return (
     <button

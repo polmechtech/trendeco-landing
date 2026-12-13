@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getOfferPath, getDisplayProductName, getAllegroDescriptionImages, type AllegroProduct } from "@/lib/allegro";
+import { availabilityNotificationUrl, getOfferPath, getDisplayProductName, getAllegroDescriptionImages, type AllegroProduct } from "@/lib/allegro";
 import ProductZoomImage from "@/components/ProductZoomImage";
 import { getSeoCategory, matchesSeoCategory, seoCategories } from "@/lib/seoCategories";
 
@@ -150,8 +150,9 @@ export default async function SeoCategoryPage({ params }: { params: Promise<{ sl
                     </div>
                     <h2 className="mt-3 text-sm font-black leading-snug sm:text-base">{getDisplayProductName(product.name)}</h2>
                     <p className="mt-2 text-lg font-black text-orange-600 sm:text-xl">{product.price} {product.currency}</p>
-                    <p className="mt-1 text-xs text-zinc-500 sm:text-sm">{product.stock > 0 ? `Dostępne: ${product.stock} szt.` : "Sprawdź dostępność"}</p>
+                    <p className="mt-1 text-xs text-zinc-500 sm:text-sm">{product.stock > 0 ? `Dostępne: ${product.stock} szt.` : "Chwilowo niedostępny"}</p>
                   </a>
+                  {product.stock <= 0 && <a href={availabilityNotificationUrl(product)} target="_blank" rel="noopener noreferrer" className="mt-3 block rounded-xl bg-green-700 px-3 py-3 text-center text-sm font-bold text-white">Powiadom mnie o dostępności — WhatsApp</a>}
                   {getAllegroDescriptionImages(product).length > 0 && <div className="mt-3 grid grid-cols-2 gap-2" aria-label="Dodatkowe zdjęcia z opisu Allegro">{getAllegroDescriptionImages(product).slice(0, 2).map((url, index) => <div key={url} className="flex aspect-[4/3] items-center justify-center rounded-lg bg-white p-1"><ProductZoomImage src={url} alt={`${getDisplayProductName(product.name)} — zdjęcie ${index + 1}`} /></div>)}</div>}
                 </article>
               ))}
@@ -172,7 +173,7 @@ export default async function SeoCategoryPage({ params }: { params: Promise<{ sl
             <h2 className="text-2xl font-black sm:text-3xl">Porównanie dostępnych pił formatowych TrendEco</h2>
             <p className="mt-4 max-w-4xl leading-7 text-zinc-700">Poniższe zestawienie jest tworzone automatycznie z aktualnych ofert. Kliknij nazwę modelu, aby sprawdzić opis, dane techniczne, producenta, informacje GPSR i możliwość zakupu.</p>
             <div className="mt-6 overflow-x-auto rounded-2xl border border-zinc-200">
-              <table className="w-full min-w-[680px] text-left text-sm"><thead className="bg-zinc-950 text-white"><tr><th className="p-4">Model</th><th className="p-4">Cena</th><th className="p-4">Dostępność</th><th className="p-4">Szczegóły</th></tr></thead><tbody>{products.map((product)=><tr key={product.id} className="border-t border-zinc-200"><td className="p-4 font-bold">{product.name}</td><td className="p-4 whitespace-nowrap font-black text-orange-600">{product.price} {product.currency}</td><td className="p-4 whitespace-nowrap">{product.stock>0?`${product.stock} szt.`:"Brak"}</td><td className="p-4"><a className="font-bold underline" href={getOfferPath(product)}>Zobacz model</a></td></tr>)}</tbody></table>
+              <table className="w-full min-w-[680px] text-left text-sm"><thead className="bg-zinc-950 text-white"><tr><th className="p-4">Model</th><th className="p-4">Cena</th><th className="p-4">Dostępność</th><th className="p-4">Szczegóły</th></tr></thead><tbody>{products.map((product)=><tr key={product.id} className="border-t border-zinc-200"><td className="p-4 font-bold">{product.name}</td><td className="p-4 whitespace-nowrap font-black text-orange-600">{product.price} {product.currency}</td><td className="p-4 whitespace-nowrap">{product.stock>0?`${product.stock} szt.`:"Chwilowo niedostępny"}</td><td className="p-4"><a className="font-bold underline" href={getOfferPath(product)}>Zobacz model</a></td></tr>)}</tbody></table>
             </div>
           </section>}
 
