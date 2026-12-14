@@ -82,9 +82,22 @@ export function getSeoCategory(slug: string) {
 
 export function matchesSeoCategory(product: AllegroProduct, category: SeoCategory) {
   const name = product.name.toLocaleLowerCase("pl-PL");
+  // For saw categories, match the actual product type, not a material or
+  // a reference to a saw in the name of an accessory or another machine.
+  const normalized = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").trim();
+  const saw = /^(?:trendeco\s+)?(?:pila|pilarka)\b/.test(normalized);
   if (category.slug === "pila-formatowa") {
-    return (name.includes("piła formatowa") || name.includes("pila formatowa") || name.includes("pilarka formatowa"))
-      && !/tarcza|frez|akcesori|części|czesci|podcinak osobno/.test(name);
+    return saw && (/^(?:trendeco\s+)?(?:pila|pilarka)\s+formatowa\b/.test(normalized)
+      || /^(?:trendeco\s+)?(?:pila|pilarka)\s+stolowa\b.*\bformatowka\b/.test(normalized));
+  }
+  if (category.slug === "pila-stolowa") {
+    return saw && /^(?:trendeco\s+)?(?:pila|pilarka)\s+(?:formatowa\s+)?stolowa\b/.test(normalized);
+  }
+  if (category.slug === "pila-pierscieniowa") {
+    return saw && /^(?:trendeco\s+)?(?:pila|pilarka)\s+pierscieniowa\b/.test(normalized);
+  }
+  if (category.slug === "pila-do-betonu") {
+    return saw && /\b(?:pierscieniowa|betonu|zelbetu)\b/.test(normalized);
   }
   return category.terms.some((term) => name.includes(term.toLocaleLowerCase("pl-PL")));
 }
