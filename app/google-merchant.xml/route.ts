@@ -13,14 +13,6 @@ function escapeXml(value: unknown) {
     .replace(/'/g, "&apos;");
 }
 
-function getDiscountedPrice(product: AllegroProduct) {
-  const price = Number.parseFloat(String(product.price).replace(",", "."));
-  if (!Number.isFinite(price)) return product.price;
-  const discounted = price * 0.95;
-  const roundedDownToNine = Math.floor((discounted + 1) / 10) * 10 - 1;
-  return Math.max(9, roundedDownToNine).toFixed(2);
-}
-
 function descriptionFor(product: AllegroProduct) {
   return product.description?.slice(0, 5000) || `${product.name}. Nowy produkt dostępny w TrendEco. Kategoria: ${product.category}. Aktualna cena, dostępność i możliwość zakupu bezpośrednio na trendeco.eu. Darmowa dostawa na terenie Polski.`;
 }
@@ -51,7 +43,7 @@ function highlightsFor(product: AllegroProduct) {
 
 async function getProducts(): Promise<AllegroProduct[]> {
   try {
-    const response = await fetch(`${baseUrl}/api/allegro/offers`, { next: { revalidate: 1800 } });
+    const response = await fetch(`${baseUrl}/api/allegro/offers`, { cache: "no-store" });
     if (!response.ok) return [];
     const data = await response.json();
     return Array.isArray(data) ? data : [];
@@ -65,7 +57,7 @@ export async function GET() {
   const items = products
     .filter((product) => product.id && product.name && product.image && product.price)
     .map((product) => {
-      const price = getDiscountedPrice(product);
+      const price = String(product.price).trim().replace(",", ".");
       const link = `${baseUrl}${getOfferPath(product)}`;
       const availability = product.stock > 0 ? "in_stock" : "out_of_stock";
       const highlights = highlightsFor(product).map((value) => `<g:product_highlight>${escapeXml(value)}</g:product_highlight>`).join("");
@@ -89,6 +81,6 @@ export async function GET() {
     }).join("");
 
   return new Response(`<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel><title>TrendEco — katalog produktów</title><link>${baseUrl}</link><description>Aktualny katalog produktów TrendEco dla Google Merchant Center i systemów Google AI</description>${items}</channel></rss>`, {
-    headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, s-maxage=1800, stale-while-revalidate=3600" },
+    headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "no-store" },
   });
 }
