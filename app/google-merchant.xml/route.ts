@@ -4,6 +4,12 @@ export const dynamic = "force-dynamic";
 
 const baseUrl = "https://trendeco.eu";
 
+// Merchant-only primary photos; keep storefront and marketplace galleries unchanged.
+const merchantImages: Readonly<Record<string, string>> = {
+  "18775327435": "https://a.allegroimg.com/original/11e7f1/d0e1c38a4710991634b901a21606",
+};
+
+
 function escapeXml(value: unknown) {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -68,7 +74,7 @@ export async function GET() {
       <title>${escapeXml(product.name)}</title>
       <description>${escapeXml(descriptionFor(product))}</description>
       <link>${escapeXml(link)}</link>
-      <g:image_link>${escapeXml(product.image)}</g:image_link>
+      <g:image_link>${escapeXml(merchantImages[product.id] ?? product.image)}</g:image_link>
       <g:availability>${availability}</g:availability>
       <g:price>${escapeXml(`${price} ${product.currency || "PLN"}`)}</g:price>
       <g:condition>new</g:condition>
