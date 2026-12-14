@@ -1,12 +1,9 @@
 import type { MetadataRoute } from "next";
-import { Redis } from "@upstash/redis";
 import { getOfferPath, type AllegroProduct } from "@/lib/allegro";
 import { seoCategories } from "@/lib/seoCategories";
 import { seoGuides } from "@/lib/seoGuides";
 import { funnyStories } from "@/lib/funnyStories";
-import { productSitemapSnapshot } from "@/lib/productSitemapSnapshot";
-export const revalidate = 3600;
-const OFFERS_CACHE_KEY = "allegro:offers_cache:v4";
+export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
  const baseUrl="https://trendeco.eu"; const now=new Date();
  const staticPages:MetadataRoute.Sitemap=[
@@ -23,22 +20,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ...seoGuides.map(guide=>({url:`${baseUrl}/poradnik/${guide.slug}`,lastModified:now,changeFrequency:"monthly" as const,priority:.8})),
   ...seoCategories.map(category=>({url:`${baseUrl}/kategoria/${category.slug}`,lastModified:now,changeFrequency:"daily" as const,priority:.95}))
  ];
- try {
-  const hasRedis = Boolean(
-   (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) ||
-   (process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN)
-  );
-  const products = hasRedis
-   ? await Promise.race<AllegroProduct[] | null>([
-      Redis.fromEnv().get<AllegroProduct[]>(OFFERS_CACHE_KEY),
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), 750)),
-     ])
-   : null;
-  const productPages: MetadataRoute.Sitemap = Array.isArray(products) && products.length > 0
-   ? products.map(product=>({url:`${baseUrl}${getOfferPath(product)}`,lastModified:now,changeFrequency:"hourly" as const,priority:.8,images:product.image?[product.image]:undefined}))
-   : productSitemapSnapshot.map(path=>({url:`${baseUrl}${path}`,changeFrequency:"daily" as const,priority:.8}));
-  return [...staticPages, ...productPages];
- } catch {
-  return [...staticPages, ...productSitemapSnapshot.map(path=>({url:`${baseUrl}${path}`,changeFrequency:"daily" as const,priority:.8}))];
- }
+
+ const response = await fetch(`${baseUrl}/api/allegro/offers`, { cache: "no-store" });
+ if (!response.ok) throw new Error(`Catalogue unavailable (HTTP ${response.status})`);
+ const products: AllegroProduct[] = await response.json();
+ const productPages = products.map(product => ({
+  url: `${baseUrl}${getOfferPath(product)}`,
+  changeFrequency: "hourly" as const,
+  priority: .8,
+  images: product.image ? [product.image] : undefined,
+ }));
+ return [...staticPages, ...productPages];
 }
