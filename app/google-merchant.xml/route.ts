@@ -6,7 +6,13 @@ const baseUrl = "https://trendeco.eu";
 
 // Merchant-only primary photos; keep storefront and marketplace galleries unchanged.
 const merchantImages: Readonly<Record<string, string>> = {
-  "18775327435": "https://a.allegroimg.com/original/11e7f1/d0e1c38a4710991634b901a21606",
+  "18775327435": `${baseUrl}/merchant-images/18775327435-clean-v1.png`,
+  "18979510247": `${baseUrl}/merchant-images/18979510247-clean-v1.png`,
+  "18690933709": `${baseUrl}/merchant-images/18690933709-clean-v1.png`,
+  "18901393010": `${baseUrl}/merchant-images/18901393010-clean-v1.png`,
+  "19109540248": `${baseUrl}/merchant-images/19109540248-clean-v1.png`,
+  "18775655922": `${baseUrl}/merchant-images/18775655922-clean-v1.png`,
+  "18983835553": `${baseUrl}/merchant-images/18983835553-clean-v1.png`,
 };
 
 
