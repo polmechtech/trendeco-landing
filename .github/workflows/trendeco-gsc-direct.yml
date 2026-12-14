@@ -1,39 +1,33 @@
-name: TrendEco direct Search Console data
-on:
-  workflow_dispatch:
-  schedule:
-    - cron: '10 6 * * *'
-permissions:
-  contents: read
+name: Submit three public sitemaps
+on: workflow_dispatch
+permissions: {}
 jobs:
-  collect:
+  submit:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: python -m pip install --disable-pip-version-check google-auth requests
-      - name: Fetch Search Console queries
+      - run: python3 -m pip install google-auth requests
+      - name: Submit sitemaps and read Google's receipt
         env:
-          GSC_SERVICE_ACCOUNT_JSON: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON }}
-          GSC_SITE_TRENDECO: ${{ vars.GSC_SITE_TRENDECO }}
-          GSC_SITE_POLMECH: ${{ vars.GSC_SITE_POLMECH }}
-          GSC_SITE_WIDIA: ${{ vars.GSC_SITE_WIDIA }}
-        run: python scripts/gsc_direct_fetch.py
-      - name: Analyze queries for each brand
+          GSC_CREDENTIALS: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON }}
         run: |
-          for brand in trendeco polmech widia; do
-            if test -f "data/gsc_${brand}.csv"; then
-              GSC_CSV="data/gsc_${brand}.csv" python scripts/buyer_opportunities.py
-              cp output/buyer-opportunities.md "output/buyer-opportunities-${brand}.md"
-              cp output/buyer-opportunities.json "output/buyer-opportunities-${brand}.json"
-            fi
-          done
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: direct-gsc-analysis
-          path: output/
-          retention-days: 14
+          python3 - <<'PY'
+          import json, os
+          from urllib.parse import quote
+          from google.oauth2.service_account import Credentials
+          from google.auth.transport.requests import AuthorizedSession
+          creds = Credentials.from_service_account_info(json.loads(os.environ["GSC_CREDENTIALS"]), scopes=["https://www.googleapis.com/auth/webmasters"])
+          session = AuthorizedSession(creds)
+          failed = False
+          for host in ("trendeco.eu", "polmech.tech", "widia.tech"):
+              prop = quote("sc-domain:" + host, safe="")
+              sitemap = quote("https://" + host + "/sitemap.xml", safe="")
+              url = f"https://www.googleapis.com/webmasters/v3/sites/{prop}/sitemaps/{sitemap}"
+              response = session.put(url, timeout=30)
+              receipt = session.get(url, timeout=30)
+              data = receipt.json() if receipt.ok else {}
+              print(host, "submit", response.status_code, "receipt", receipt.status_code,
+                    {k: data.get(k) for k in ("lastSubmitted", "lastDownloaded", "isPending", "errors", "warnings")})
+              failed |= not response.ok or not receipt.ok
+          raise SystemExit(int(failed))
+          PY
