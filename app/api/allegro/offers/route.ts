@@ -404,6 +404,25 @@ export async function GET(request: Request) {
     );
   }
 
+  // POLMECH uses the hourly enriched catalog for descriptions, but reads
+  // price and stock from the lightweight active-offers list independently.
+  if (new URL(request.url).searchParams.get("catalog") === "polmech-live-v1") {
+    try {
+      const ids = new Set(["19044041381", "18878600668", "18690927460", "18690919967"]);
+      const products = (await loadProducts()).filter((p) => ids.has(p.id));
+      const token = await getAccessToken();
+      const live = applyCurrentCategories(mapAllegroOffers(await fetchAllActiveOffers(token)));
+      const byId = new Map(live.filter((p) => ids.has(p.id)).map((p) => [p.id, p]));
+      const merged = products.map((p) => {
+        const current = byId.get(p.id);
+        return current ? { ...p, price: current.price, currency: current.currency, stock: current.stock } : { ...p, stock: 0 };
+      });
+      return NextResponse.json(merged, { headers: { "Cache-Control": "no-store" } });
+    } catch {
+      return NextResponse.json({ error: "POLMECH live prices unavailable" }, { status: 503, headers: { "Cache-Control": "no-store" } });
+    }
+  }
+
   try {
     const products = await loadProducts();
     const language = new URL(request.url).searchParams.get("language");
