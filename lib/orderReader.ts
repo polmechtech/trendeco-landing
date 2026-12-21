@@ -76,7 +76,7 @@ export function parseOrder(html:string,id:string,date:string):Order|null{
     shippingCost:0,payment:"cash_on_delivery",customer:{name,email,phone,street:field("Adres"),company:field("Firma"),nip:field("NIP"),invoice:!!field("NIP"),notes:field("Uwagi")}};
 }
 async function mail(path:string){
-  const key=process.env.RESEND_API_KEY;
+  const key=process.env.RESEND_ARCHIVE_API_KEY;
   if(!key)throw Error();
   const res=await fetch("https://api.resend.com/emails"+path,{headers:{Authorization:"Bearer "+key},cache:"no-store",signal:AbortSignal.timeout(5500)});
   if(!res.ok)throw Error();
