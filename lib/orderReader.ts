@@ -65,8 +65,8 @@ function clean(s:string){
 }
 export function parseOrder(html:string,id:string,date:string):Order|null{
   const field=(k:string)=>clean(html.split("<strong>"+k+":</strong>")[1]?.split(/<br|<\/p>/i)[0]||"");
-  const items=Array.from(html.matchAll(/<tr>(.*?)<\/tr>/gis)).flatMap(row=>{
-    const cells=Array.from(row[1].matchAll(/<td[^>]*>(.*?)<\/td>/gis),m=>clean(m[1]));
+  const items=Array.from(html.matchAll(/<tr>([\s\S]*?)<\/tr>/gi)).flatMap(row=>{
+    const cells=Array.from(row[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi),m=>clean(m[1]));
     return cells.length===3?[{name:cells[0],quantity:Number(cells[1]),unitPrice:parseFloat(cells[2].replace(",","."))}]:[];
   });
   const price=html.match(/(?:Razem do zapłaty|Wartość produktów):\s*([\d.,]+)\s*([A-Z]{3})/);
